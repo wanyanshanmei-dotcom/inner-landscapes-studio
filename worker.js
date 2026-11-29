@@ -6,7 +6,7 @@ self.onmessage = ({data}) => {
     const painting = generatePainting(image, pcm, sampleRate, settings, (stage, percent) => {
       self.postMessage({stage, percent});
     });
-    self.postMessage({painting}, painting.frames);
+    self.postMessage({painting}, [...new Set(painting.frames)]);
   } catch (error) {
     self.postMessage({error: error.message});
   }

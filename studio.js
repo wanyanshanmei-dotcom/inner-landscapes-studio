@@ -1,13 +1,18 @@
-import {MAX_SECONDS, exampleAudio} from './painting.js';
+import {EXAMPLE_SECONDS, MAX_SECONDS, exampleAudio} from './painting.js';
+const exampleImage = './sierra.jpg';
+const createPaintingWorker = () => new Worker(new URL('./worker.js', import.meta.url), {type: 'module'});
 
 const byId = id => document.getElementById(id);
 const photo = byId('photo');
 const music = byId('music');
 const start = byId('start');
+const clipLength = byId('clip-length');
+const excerptPlay = byId('excerpt-play');
 const generate = byId('generate');
 const example = byId('example');
 const canvas = byId('canvas');
 const play = byId('play');
+const canvasPlay = byId('canvas-play');
 const download = byId('download');
 const status = byId('status');
 const progress = byId('progress');
@@ -20,7 +25,9 @@ const controlLabels = [
 ];
 const canRecord = typeof MediaRecorder !== 'undefined' && typeof canvas.captureStream === 'function';
 let audioContext;
+let loadedPhoto;
 let loadedAudio;
+let excerptSource;
 let painting;
 let worker;
 let playing;
@@ -39,10 +46,14 @@ function getAudioContext() {
 
 function renderControls() {
   const locked = running || recording;
-  for (const field of [photo, music, start, ...settingsInputs]) field.disabled = locked;
+  for (const field of [photo, music, ...settingsInputs]) field.disabled = locked;
+  start.disabled = locked || !loadedAudio || Number(start.max) === 0;
+  clipLength.disabled = locked || !loadedAudio || Number(clipLength.max) === Number(clipLength.min);
+  excerptPlay.disabled = locked || !loadedAudio;
   example.disabled = locked || readingAudio;
-  generate.disabled = locked || readingAudio || !photo.files.length || !loadedAudio;
+  generate.disabled = locked || !loadedPhoto || !loadedAudio;
   play.disabled = locked || !painting;
+  canvasPlay.hidden = locked || !painting || Boolean(playing);
   download.disabled = locked || !painting || !canRecord;
 }
 
@@ -53,58 +64,97 @@ function markChanged() {
   }
 }
 
-photo.addEventListener('change', () => {
-  byId('photo-name').textContent = photo.files[0]?.name ?? 'Choose an image';
+function fieldNote(id, message, error = false) {
+  const note = byId(id);
+  note.textContent = message;
+  note.toggleAttribute('data-error', error);
+}
+
+photo.addEventListener('change', async () => {
+  const file = photo.files[0];
+  loadedPhoto = undefined;
   markChanged();
   renderControls();
+  fieldNote('photo-note', '');
+  if (!file) return;
+  if (!/\.(jpe?g|png|webp)$/i.test(file.name)) {
+    fieldNote('photo-note', 'Choose a JPG, PNG, or WebP file. Convert HEIC or HEIF to JPG first.', true);
+    return;
+  }
+  if (file.size > 25 * 1024 * 1024) {
+    fieldNote('photo-note', 'This photograph is larger than 25 MB. Choose a smaller copy.', true);
+    return;
+  }
+  fieldNote('photo-note', 'Reading photograph…');
+  try {
+    const image = await getImage(file);
+    if (photo.files[0] !== file) return;
+    loadedPhoto = image;
+    fieldNote('photo-note', 'Photograph ready.');
+  } catch {
+    if (photo.files[0] === file) fieldNote('photo-note', 'This image could not be opened. Try exporting it as a fresh JPG or PNG.', true);
+  } finally {
+    if (photo.files[0] === file) renderControls();
+  }
 });
 
 function formatTime(seconds) {
-  const tenth = Math.round(seconds * 10);
-  const minutes = Math.floor(tenth / 600);
-  const wholeSeconds = String(Math.floor(tenth / 10) % 60).padStart(2, '0');
-  const fraction = tenth % 10;
+  const hundredth = Math.round(seconds * 100);
+  const minutes = Math.floor(hundredth / 6000);
+  const wholeSeconds = String(Math.floor(hundredth / 100) % 60).padStart(2, '0');
+  const fraction = String(hundredth % 100).padStart(2, '0').replace(/0+$/, '');
   return minutes + ':' + wholeSeconds + (fraction ? '.' + fraction : '');
 }
 
-function displayOffset() {
-  byId('clip-time').value = formatTime(Number(start.value));
+function displayExcerpt() {
+  const length = Number(clipLength.value);
+  const lastStart = Math.max(0, loadedAudio.duration - length);
+  start.max = Math.floor((lastStart + 1e-8) * 100) / 100;
+  const from = Number(start.value);
+  byId('clip-time').value = formatTime(from);
+  byId('length-time').value = length + ' s';
+  byId('clip-end').textContent = formatTime(from) + ' to ' + formatTime(from + length);
+  renderControls();
 }
 
 music.addEventListener('change', async () => {
+  stopExcerpt();
   const file = music.files[0];
-  byId('music-name').textContent = file?.name ?? 'Choose an audio file';
   byId('clip').hidden = true;
   loadedAudio = undefined;
   readingAudio = false;
   start.value = 0;
-  if (!file) {
-    markChanged();
-    renderControls();
+  markChanged();
+  renderControls();
+  fieldNote('music-note', '');
+  if (!file) return;
+  if (!/\.(mp3|wav|m4a|flac|ogg)$/i.test(file.name)) {
+    fieldNote('music-note', 'Choose an MP3, WAV, M4A, FLAC, or OGG file.', true);
     return;
   }
   if (file.size > 30 * 1024 * 1024) {
-    markChanged();
-    status.textContent = 'Choose an audio file under 30 MB.';
-    renderControls();
+    fieldNote('music-note', 'This audio is larger than 30 MB. Choose a smaller copy.', true);
     return;
   }
   readingAudio = true;
-  markChanged();
   renderControls();
-  status.textContent = 'Reading your audio file…';
+  fieldNote('music-note', 'Reading music…');
   try {
     const decoded = await getAudioContext().decodeAudioData(await file.arrayBuffer());
     if (music.files[0] !== file) return;
-    if (decoded.duration < 0.15) throw new Error('The audio is too short.');
+    if (decoded.duration < 0.15) {
+      fieldNote('music-note', 'This file is shorter than 0.15 seconds. Choose a longer excerpt.', true);
+      return;
+    }
     loadedAudio = decoded;
-    start.max = Math.max(0, Math.floor((decoded.duration - MAX_SECONDS) * 10) / 10);
-    byId('clip').hidden = Number(start.max) === 0;
-    displayOffset();
-    status.textContent = 'Music ready. Select a photograph and generate.';
+    clipLength.max = Math.floor(Math.min(decoded.duration, MAX_SECONDS) * 100) / 100;
+    clipLength.value = clipLength.max;
+    byId('clip').hidden = false;
+    displayExcerpt();
+    fieldNote('music-note', 'Music ready · ' + formatTime(decoded.duration));
   } catch {
     if (music.files[0] !== file) return;
-    status.textContent = 'This audio could not be read. Try a playable MP3 or WAV file.';
+    fieldNote('music-note', 'This browser could not decode the audio. Try an MP3 or WAV file.', true);
   } finally {
     if (music.files[0] === file) {
       readingAudio = false;
@@ -113,10 +163,13 @@ music.addEventListener('change', async () => {
   }
 });
 
-start.addEventListener('input', () => {
-  displayOffset();
-  markChanged();
-});
+for (const control of [start, clipLength]) {
+  control.addEventListener('input', () => {
+    stopExcerpt();
+    displayExcerpt();
+    markChanged();
+  });
+}
 
 for (const [index, input] of settingsInputs.entries()) {
   input.addEventListener('input', () => {
@@ -147,10 +200,10 @@ async function getImage(file) {
   }
 }
 
-function audioExcerpt(buffer, seconds) {
+function audioExcerpt(buffer, seconds, duration) {
   const context = getAudioContext();
   const offset = Math.round(seconds * buffer.sampleRate);
-  const length = Math.min(buffer.length - offset, MAX_SECONDS * buffer.sampleRate);
+  const length = Math.min(buffer.length - offset, Math.round(duration * buffer.sampleRate));
   const excerpt = context.createBuffer(Math.min(2, buffer.numberOfChannels), length, buffer.sampleRate);
   for (let channel = 0; channel < excerpt.numberOfChannels; channel++) {
     excerpt.copyToChannel(buffer.getChannelData(channel).subarray(offset, offset + length), channel);
@@ -158,12 +211,56 @@ function audioExcerpt(buffer, seconds) {
   return excerpt;
 }
 
-function runWorker(currentWorker, image, audio) {
-  const pcm = new Float32Array(audio.length);
-  for (let channel = 0; channel < audio.numberOfChannels; channel++) {
-    const track = audio.getChannelData(channel);
-    for (let i = 0; i < pcm.length; i++) pcm[i] += track[i] / audio.numberOfChannels;
+function selectedExcerpt() {
+  return audioExcerpt(loadedAudio, Number(start.value), Number(clipLength.value));
+}
+
+function stopExcerpt() {
+  const source = excerptSource;
+  excerptSource = undefined;
+  if (source) source.stop();
+  excerptPlay.textContent = 'Preview excerpt';
+}
+
+excerptPlay.addEventListener('click', async () => {
+  if (excerptSource) {
+    stopExcerpt();
+    return;
   }
+  stopPlayback();
+  try {
+    const context = getAudioContext();
+    await context.resume();
+    if (excerptPlay.disabled || excerptSource || playing) return;
+    const source = context.createBufferSource();
+    source.buffer = selectedExcerpt();
+    source.connect(context.destination);
+    source.onended = () => {
+      source.disconnect();
+      if (excerptSource === source) {
+        excerptSource = undefined;
+        excerptPlay.textContent = 'Preview excerpt';
+      }
+    };
+    source.start();
+    excerptSource = source;
+    excerptPlay.textContent = 'Stop excerpt';
+  } catch {
+    fieldNote('music-note', 'The excerpt could not play. Try again or choose a different file.', true);
+  }
+});
+
+function audioWithVisualTail(audio, duration) {
+  const length = Math.ceil(audio.sampleRate * duration);
+  const padded = getAudioContext().createBuffer(audio.numberOfChannels, length, audio.sampleRate);
+  for (let channel = 0; channel < audio.numberOfChannels; channel++) {
+    padded.copyToChannel(audio.getChannelData(channel), channel);
+  }
+  return padded;
+}
+
+function runWorker(currentWorker, image, audio) {
+  const pcm = audio.getChannelData(0).slice();
   const settings = Object.fromEntries(settingsInputs.map(input => [input.id, Number(input.value)]));
   return new Promise((resolve, reject) => {
     currentWorker.onmessage = ({data}) => {
@@ -179,6 +276,7 @@ function runWorker(currentWorker, image, audio) {
 
 let activeJob;
 async function makePainting(useExample) {
+  stopExcerpt();
   stopPlayback();
   const job = {};
   activeJob = job;
@@ -188,30 +286,29 @@ async function makePainting(useExample) {
   status.textContent = 'Preparing the photograph and music…';
   renderControls();
   try {
-    const audio = useExample ? getAudioContext().createBuffer(1, 22050 * MAX_SECONDS, 22050) : audioExcerpt(loadedAudio, Number(start.value));
+    const audio = useExample ? getAudioContext().createBuffer(1, 22050 * EXAMPLE_SECONDS, 22050) : selectedExcerpt();
     if (useExample) audio.copyToChannel(exampleAudio(audio.sampleRate), 0);
-    const imageFile = useExample ? await fetch('./sierra.jpg').then(response => {
+    const image = useExample ? await fetch(exampleImage).then(response => {
       if (!response.ok) throw new Error('The example image could not be loaded.');
       return response.blob();
-    }) : photo.files[0];
-    if (imageFile.size > 25 * 1024 * 1024) throw new Error('Choose a photograph under 25 MB.');
-    const image = await getImage(imageFile).catch(() => {
-      throw new Error('This photograph could not be read. Try a JPG, PNG, or WebP image.');
-    });
+    }).then(getImage) : new ImageData(loadedPhoto.data.slice(), loadedPhoto.width, loadedPhoto.height);
     if (activeJob !== job) return;
-    worker = new Worker(new URL('./worker.js', import.meta.url), {type: 'module'});
+    worker = createPaintingWorker();
     const result = await Promise.race([
       runWorker(worker, image, audio),
       new Promise((resolve, reject) => { job.cancel = () => reject(new Error('Canceled')); }),
     ]);
-    painting = {...result, audio};
+    painting = {...result, audio: audioWithVisualTail(audio, result.duration)};
     changed = false;
     canvas.width = result.width;
     canvas.height = result.height;
     byId('still').hidden = true;
     canvas.hidden = false;
     showFrame(painting.frames.length - 1);
-    readyMessage = `${audio.duration.toFixed(1)} s painting ready${useExample ? ' · Sierra Nevada study' : ''}.`;
+    const timing = result.duration - audio.duration > 0.6
+      ? `${result.duration.toFixed(1)} s video · ${audio.duration.toFixed(1)} s of sound, then a quiet finish`
+      : `${result.duration.toFixed(1)} s video ready`;
+    readyMessage = `${timing}${useExample ? ' · Sierra Nevada study' : ''}. Press Play video to watch with sound.`;
     status.textContent = readyMessage;
   } catch (error) {
     if (activeJob === job) status.textContent = error.message;
@@ -287,10 +384,13 @@ function animate(destination, delay = 0) {
 function stopPlayback() {
   playing?.stop();
   playing = undefined;
-  play.textContent = 'Play with sound';
+  play.textContent = 'Play video';
+  renderControls();
 }
 
+canvasPlay.addEventListener('click', () => play.click());
 play.addEventListener('click', async () => {
+  stopExcerpt();
   if (playing) {
     stopPlayback();
     return;
@@ -302,10 +402,12 @@ play.addEventListener('click', async () => {
     const preview = animate(context.destination);
     playing = preview;
     play.textContent = 'Stop';
+    renderControls();
     await preview.completion;
     if (playing === preview) {
       playing = undefined;
-      play.textContent = 'Play with sound';
+      play.textContent = 'Play video';
+      renderControls();
     }
   } catch {
     status.textContent = 'Audio playback could not start. Try pressing Play again.';
@@ -325,6 +427,7 @@ function downloadFile(blob, filename) {
 
 download.addEventListener('click', async () => {
   if (!canRecord || recording || !painting) return;
+  stopExcerpt();
   stopPlayback();
   recording = true;
   renderControls();
@@ -339,7 +442,14 @@ download.addEventListener('click', async () => {
     showFrame(0);
     stream = canvas.captureStream(painting.fps);
     stream.addTrack(destination.stream.getAudioTracks()[0]);
-    const formats = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const formats = [
+      'video/mp4;codecs=avc1.42001E,mp4a.40.2',
+      'video/mp4;codecs=avc1,mp4a.40.2',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/mp4',
+      'video/webm',
+    ];
     const supported = formats.find(type => MediaRecorder.isTypeSupported(type));
     const recorder = new MediaRecorder(stream, supported ? {mimeType: supported} : {});
     const chunks = [];
@@ -372,6 +482,6 @@ download.addEventListener('click', async () => {
 });
 
 if (!canRecord) {
-  download.hidden = true;
+  byId('export-note').hidden = false;
 }
 renderControls();

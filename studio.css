@@ -31,12 +31,17 @@ h1 { font-size: clamp(3.05rem, 6vw, 6.3rem); line-height: 0.94; letter-spacing: 
 .file-field { display: grid; gap: 0.4rem; position: relative; border: 1px solid var(--border); padding: 0.95rem; min-width: 0; background: #1b2018; }
 .file-field:focus-within, .file-field:hover { border-color: var(--accent); }
 .file-field label { font-weight: 650; }
-.file-field input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-.file-field span { color: var(--muted); font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-field input { width: 100%; min-width: 0; cursor: pointer; color: var(--muted); font-size: 0.79rem; }
+.file-field input::file-selector-button { cursor: pointer; color: var(--paper); background: #23291e; border: 1px solid var(--border); padding: 0.48rem; margin-right: 0.45rem; }
+.file-field small { color: var(--muted); font-size: 0.79rem; line-height: 1.45; }
+.file-field small:empty { display: none; }
+.file-field small[data-error] { color: #f7bcab; }
 .clip, .brushes { margin-top: 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--border); }
 .clip label, .brush-grid label { display: block; font-size: 0.88rem; }
 .clip output, .brush-grid output { color: var(--muted); float: right; }
 input[type=range] { display: block; width: 100%; accent-color: var(--accent); margin: 0.4rem 0; }
+.excerpt-actions { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin-top: 0.65rem; }
+.excerpt-actions span { color: var(--muted); font-size: 0.82rem; }
 .brushes summary { cursor: pointer; }
 .brush-grid { display: grid; gap: 0.4rem; margin-top: 0.65rem; }
 .actions, .playback { display: flex; flex-wrap: wrap; gap: 0.6rem; }
@@ -48,6 +53,7 @@ button:hover:not(:disabled) { border-color: var(--accent); }
 .painting { grid-column: 2; grid-row: 1 / span 2; margin: 0; min-width: 0; }
 .canvas-frame { display: grid; place-items: center; position: relative; aspect-ratio: 3/2; overflow: hidden; background: #0a0d09; border: 1px solid var(--border); }
 .canvas-frame img, canvas { width: 100%; height: 100%; object-fit: contain; display: block; min-height: 0; }
+.canvas-play { position: absolute; color: var(--paper); background: #131612e8; border-color: var(--muted); padding-inline: 1.15rem; }
 .progress-panel { position: absolute; inset: auto 1rem 1rem; display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem; background: #131612ee; }
 progress { width: 100%; accent-color: var(--accent); }
 figcaption { display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 0.8rem; }
