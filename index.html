@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Turn a photograph and a piece of music into a neural painting, entirely in your browser.">
+  <title>Inner Landscapes Studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <script type="module" src="studio.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="./">Inner Landscapes</a>
+    <a href="#method">How it works</a>
+  </header>
+  <main>
+    <section class="workspace" aria-labelledby="title">
+      <div class="introduction">
+        <p class="eyebrow">The painting studio</p>
+        <h1 id="title">Paint with<br> what you hear.</h1>
+        <p class="intro-copy">Give the studio a photograph and a piece of music. A small neural network learns their relationship, then paints it one stroke at a time.</p>
+      </div>
+      <section class="controls" aria-label="Painting controls">
+        <div class="inputs">
+          <div class="file-field">
+            <label for="photo">Photograph</label>
+            <input id="photo" type="file" accept="image/*" aria-describedby="photo-name">
+            <span id="photo-name">Choose an image</span>
+          </div>
+          <div class="file-field">
+            <label for="music">Music</label>
+            <input id="music" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" aria-describedby="music-name">
+            <span id="music-name">Choose an audio file</span>
+          </div>
+        </div>
+        <div class="clip" id="clip" hidden>
+          <label for="start">Excerpt starts at <output id="clip-time" for="start">0:00</output></label>
+          <input id="start" type="range" min="0" max="0" step="0.1" value="0">
+        </div>
+        <details class="brushes">
+          <summary>Brush controls</summary>
+          <div class="brush-grid">
+            <label>Width <output for="width">Medium</output><input id="width" type="range" min="1" max="5" value="3"></label>
+            <label>Density <output for="density">Medium</output><input id="density" type="range" min="1" max="5" value="3"></label>
+            <label>Music response <output for="motion">Medium</output><input id="motion" type="range" min="0" max="4" value="2"></label>
+          </div>
+        </details>
+        <div class="actions">
+          <button class="primary" id="generate" type="button" disabled>Generate painting</button>
+          <button class="secondary" id="example" type="button">Try the example</button>
+        </div>
+        <p class="privacy">Your files stay in this browser.</p>
+      </section>
+      <figure class="painting">
+        <div class="canvas-frame">
+          <img id="still" src="study.webp" alt="An example neural painting of light over a mountain lake">
+          <canvas id="canvas" role="img" aria-label="Your generated neural painting" hidden></canvas>
+          <div class="progress-panel" id="progress-panel" hidden>
+            <progress id="progress" value="0" max="100" aria-label="Generation progress"></progress>
+            <button id="cancel" type="button">Cancel</button>
+          </div>
+        </div>
+        <figcaption>
+          <p id="status" role="status" aria-live="polite">Example painting · Sierra Nevada</p>
+          <div class="playback">
+            <button id="play" type="button" disabled>Play with sound</button>
+            <button id="download" type="button" disabled>Download video</button>
+          </div>
+        </figcaption>
+      </figure>
+    </section>
+    <section class="method" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">How the painting is made</h2>
+      <p>The studio extracts a Mel spectrogram from up to five seconds of music and trains a coordinate-based neural network on the selected photograph. The music influences which part of the image the network learns at each moment. Moving brushes then use the network’s predicted colors to build up the painting. Change the brush controls and generate again to compare treatments.</p>
+      <p>This browser edition adapts the Inner Landscapes neural painting workflow. Related work <a href="https://kayoyin.github.io/blog/post/neuromv/">NeuroMV</a>. Example image <a href="https://www.si.edu/object/saam_1977.107.1"><i>Among the Sierra Nevada, California</i></a> by Albert Bierstadt, Smithsonian American Art Museum (public domain). Example audio is synthesized in the studio.</p>
+    </section>
+  </main>
+</body>
+</html>

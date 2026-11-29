@@ -1,0 +1,65 @@
+:root {
+  color-scheme: dark;
+  --background: #131612;
+  --paper: #f1efe3;
+  --muted: #b4b7ab;
+  --accent: #d7e5a5;
+  --border: #3b4235;
+  font-family: system-ui, sans-serif;
+  color: var(--paper);
+  background: var(--background);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+a { color: inherit; text-underline-offset: 0.25em; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.45; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.masthead, main { width: min(1450px, 100% - 7vw); margin-inline: auto; }
+.masthead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 74px; border-bottom: 1px solid var(--border); }
+.masthead a { font-size: 0.9rem; }
+.masthead .wordmark { font-family: Georgia, serif; font-size: 1.3rem; text-decoration: none; }
+.workspace { display: grid; grid-template-columns: minmax(310px, 0.8fr) minmax(0, 1.35fr); gap: 1.55rem clamp(2rem, 5vw, 5.5rem); align-items: start; padding-block: clamp(2.5rem, 6vw, 6rem); }
+.eyebrow { color: var(--accent); font-size: 0.83rem; text-transform: uppercase; letter-spacing: 0.14em; margin: 0 0 1rem; }
+h1, h2 { font-family: Georgia, serif; font-weight: 400; }
+h1 { font-size: clamp(3.05rem, 6vw, 6.3rem); line-height: 0.94; letter-spacing: -0.072em; margin: 0; }
+.intro-copy { font-size: 1.05rem; line-height: 1.65; color: var(--muted); max-width: 35ch; margin: 1.35rem 0 0; }
+.controls { grid-row: 2; }
+.inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+.file-field { display: grid; gap: 0.4rem; position: relative; border: 1px solid var(--border); padding: 0.95rem; min-width: 0; background: #1b2018; }
+.file-field:focus-within, .file-field:hover { border-color: var(--accent); }
+.file-field label { font-weight: 650; }
+.file-field input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.file-field span { color: var(--muted); font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clip, .brushes { margin-top: 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--border); }
+.clip label, .brush-grid label { display: block; font-size: 0.88rem; }
+.clip output, .brush-grid output { color: var(--muted); float: right; }
+input[type=range] { display: block; width: 100%; accent-color: var(--accent); margin: 0.4rem 0; }
+.brushes summary { cursor: pointer; }
+.brush-grid { display: grid; gap: 0.4rem; margin-top: 0.65rem; }
+.actions, .playback { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.actions { margin-top: 1.25rem; }
+button { text-align: center; border: 1px solid var(--border); color: var(--paper); background: #23291e; padding: 0.65rem 0.9rem; min-height: 42px; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+.primary { background: var(--accent); color: #171e10; font-weight: 700; }
+.privacy { font-size: 0.87rem; color: var(--muted); margin: 0.9rem 0 0; }
+.painting { grid-column: 2; grid-row: 1 / span 2; margin: 0; min-width: 0; }
+.canvas-frame { display: grid; place-items: center; position: relative; aspect-ratio: 3/2; overflow: hidden; background: #0a0d09; border: 1px solid var(--border); }
+.canvas-frame img, canvas { width: 100%; height: 100%; object-fit: contain; display: block; min-height: 0; }
+.progress-panel { position: absolute; inset: auto 1rem 1rem; display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem; background: #131612ee; }
+progress { width: 100%; accent-color: var(--accent); }
+figcaption { display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 0.8rem; }
+figcaption p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.playback button { font-size: 0.88rem; }
+.method { border-top: 1px solid var(--border); padding: 2rem 0 4rem; }
+.method h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 0 0 0.75rem; }
+.method p { max-width: 65ch; color: var(--muted); line-height: 1.7; }
+@media (max-width: 800px) {
+  .workspace { display: flex; flex-direction: column; }
+  .painting, .controls { width: 100%; }
+  .painting { order: 2; }
+  .controls { order: 1; }
+  .introduction { order: 0; }
+}
