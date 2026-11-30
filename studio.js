@@ -1,5 +1,5 @@
 import {EXAMPLE_SECONDS, MAX_SECONDS, exampleAudio} from './painting.js';
-const exampleImage = './sierra.jpg';
+const exampleImage = './appledore.jpg';
 const createPaintingWorker = () => new Worker(new URL('./worker.js', import.meta.url), {type: 'module'});
 
 const byId = id => document.getElementById(id);
@@ -308,7 +308,7 @@ async function makePainting(useExample) {
     const timing = result.duration - audio.duration > 0.6
       ? `${result.duration.toFixed(1)} s video · ${audio.duration.toFixed(1)} s of sound, then a quiet finish`
       : `${result.duration.toFixed(1)} s video ready`;
-    readyMessage = `${timing}${useExample ? ' · Sierra Nevada study' : ''}. Press Play video to watch with sound.`;
+    readyMessage = `${timing}${useExample ? ' · The Little Pond, Appledore' : ''}. Press Play video to watch with sound.`;
     status.textContent = readyMessage;
   } catch (error) {
     if (activeJob === job) status.textContent = error.message;

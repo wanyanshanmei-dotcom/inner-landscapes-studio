@@ -7,7 +7,7 @@
   <title>Inner Landscapes Studio</title>
   <script id="local-preview">if (location.protocol === 'file:') location.replace(new URL('preview.html', location.href));</script>
   <link rel="stylesheet" href="studio.css">
-  <script type="module" src="studio.js"></script>
+  <script type="module" src="studio.js?v=appledore"></script>
 </head>
 <body>
   <header class="masthead">
@@ -62,7 +62,7 @@
       </section>
       <figure class="painting">
         <div class="canvas-frame">
-          <img id="still" src="study.webp" alt="An example neural painting of light over a mountain lake">
+          <img id="still" src="appledore-study.webp" alt="A neural painting of a rocky pond surrounded by meadow and flowers">
           <canvas id="canvas" role="img" aria-label="Your generated neural painting" hidden></canvas>
           <button class="canvas-play" id="canvas-play" type="button" hidden>▶ Play video</button>
           <div class="progress-panel" id="progress-panel" hidden>
@@ -71,7 +71,7 @@
           </div>
         </div>
         <figcaption>
-          <p id="status" role="status" aria-live="polite">Example painting · Sierra Nevada</p>
+          <p id="status" role="status" aria-live="polite">Example painting · The Little Pond, Appledore</p>
           <div class="playback">
             <button id="play" type="button" disabled>Play video</button>
             <button id="download" type="button" disabled>Download video</button>
@@ -83,7 +83,7 @@
     <section class="method" id="method" aria-labelledby="method-title">
       <h2 id="method-title">How the painting is made</h2>
       <p>A small neural network learns colors from three crops of the photograph. Music changes which scale guides fresh brushstrokes and how the brushes move. The strokes accumulate on a shared canvas. Very short excerpts keep their original sound and give the painting a quiet moment to finish.</p>
-      <p>This browser edition adapts the Inner Landscapes neural painting workflow. Related work <a href="https://kayoyin.github.io/blog/post/neuromv/">NeuroMV</a>. Example image <a href="https://www.si.edu/object/saam_1977.107.1"><i>Among the Sierra Nevada, California</i></a> by Albert Bierstadt, Smithsonian American Art Museum (public domain). Example audio is synthesized in the studio.</p>
+      <p>This browser edition adapts the Inner Landscapes neural painting workflow. Related work <a href="https://kayoyin.github.io/blog/post/neuromv/">NeuroMV</a>. The example uses Childe Hassam’s <a href="https://www.artic.edu/artworks/105462"><i>The Little Pond, Appledore</i></a> (1890), The Art Institute of Chicago (public domain), and audio synthesized in the studio.</p>
     </section>
   </main>
 </body>

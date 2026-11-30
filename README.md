@@ -10,4 +10,4 @@ Open `preview.html` directly for the local version. It embeds the example image,
 
 Choose one JPG, PNG, or WebP photograph up to 25 MB, and one MP3, WAV, M4A, FLAC, or OGG file up to 30 MB. Audio must be at least 0.15 seconds and use a codec supported by your browser. The excerpt controls set a start and length up to 30 seconds. Preview plays the exact excerpt the generator will use.
 
-The example uses Albert Bierstadt's public-domain [Among the Sierra Nevada, California](https://www.si.edu/object/saam_1977.107.1) from the Smithsonian American Art Museum and audio synthesized by the studio. The opening still was rendered by the studio from those inputs.
+The example uses Childe Hassam’s public-domain [The Little Pond, Appledore](https://www.artic.edu/artworks/105462) (1890) from The Art Institute of Chicago and audio synthesized by the studio. The opening still is the last frame the studio rendered from those inputs with the default brush settings.
