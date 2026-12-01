@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Turn a photograph and a piece of music into a neural painting, entirely in your browser.">
+  <meta name="description" content="Turn a photograph and a piece of music into a neural painting.">
   <title>Inner Landscapes Studio</title>
   <script id="local-preview">if (location.protocol === 'file:') location.replace(new URL('preview.html', location.href));</script>
   <link rel="stylesheet" href="studio.css">
@@ -12,14 +12,13 @@
 <body>
   <header class="masthead">
     <a class="wordmark" href="./">Inner Landscapes</a>
-    <a href="#method">How it works</a>
   </header>
   <main>
     <section class="workspace" aria-labelledby="title">
       <div class="introduction">
         <p class="eyebrow">The painting studio</p>
         <h1 id="title">Paint with<br> what you hear.</h1>
-        <p class="intro-copy">Give the studio a photograph and a piece of music. A small neural network learns their relationship, then paints it one stroke at a time.</p>
+        <p class="intro-copy">Turn a photograph and a piece of music into a painting that responds to sound, one brushstroke at a time.</p>
       </div>
       <section class="controls" aria-label="Painting controls">
         <div class="inputs">
@@ -58,7 +57,6 @@
           <button class="primary" id="generate" type="button" disabled>Generate video</button>
           <button class="secondary" id="example" type="button">Try the example</button>
         </div>
-        <p class="privacy">Your files stay in this browser.</p>
       </section>
       <figure class="painting">
         <div class="canvas-frame">
@@ -82,7 +80,7 @@
     </section>
     <section class="method" id="method" aria-labelledby="method-title">
       <h2 id="method-title">How the painting is made</h2>
-      <p>A small neural network learns colors from three crops of the photograph. Music changes which scale guides fresh brushstrokes and how the brushes move. The strokes accumulate on a shared canvas. Very short excerpts keep their original sound and give the painting a quiet moment to finish.</p>
+      <p>A neural network learns colors from three crops of the photograph. The music guides which crop the brushes draw from and how they move. Strokes build up on one canvas as the audio plays at its original speed.</p>
       <p>This browser edition adapts the Inner Landscapes neural painting workflow. Related work <a href="https://kayoyin.github.io/blog/post/neuromv/">NeuroMV</a>. The example uses Childe Hassam’s <a href="https://www.artic.edu/artworks/105462"><i>The Little Pond, Appledore</i></a> (1890), The Art Institute of Chicago (public domain), and audio synthesized in the studio.</p>
     </section>
   </main>
