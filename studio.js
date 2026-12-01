@@ -1,5 +1,4 @@
-import {EXAMPLE_SECONDS, MAX_SECONDS, exampleAudio} from './painting.js';
-const exampleImage = './appledore.jpg';
+import {MAX_SECONDS} from './painting.js';
 const createPaintingWorker = () => new Worker(new URL('./worker.js', import.meta.url), {type: 'module'});
 
 const byId = id => document.getElementById(id);
@@ -9,7 +8,8 @@ const start = byId('start');
 const clipLength = byId('clip-length');
 const excerptPlay = byId('excerpt-play');
 const generate = byId('generate');
-const example = byId('example');
+const film = byId('film');
+const filmPlay = byId('film-play');
 const canvas = byId('canvas');
 const play = byId('play');
 const canvasPlay = byId('canvas-play');
@@ -31,7 +31,6 @@ let excerptSource;
 let painting;
 let worker;
 let playing;
-let readingAudio = false;
 let running = false;
 let recording = false;
 let changed = false;
@@ -50,11 +49,14 @@ function renderControls() {
   start.disabled = locked || !loadedAudio || Number(start.max) === 0;
   clipLength.disabled = locked || !loadedAudio || Number(clipLength.max) === Number(clipLength.min);
   excerptPlay.disabled = locked || !loadedAudio;
-  example.disabled = locked || readingAudio;
+  filmPlay.hidden = film.hidden || film.controls;
+  filmPlay.disabled = locked;
   generate.disabled = locked || !loadedPhoto || !loadedAudio;
   play.disabled = locked || !painting;
   canvasPlay.hidden = locked || !painting || Boolean(playing);
+  byId('playback').hidden = !painting;
   download.disabled = locked || !painting || !canRecord;
+  byId('export-note').hidden = !painting || canRecord;
 }
 
 function markChanged() {
@@ -82,15 +84,15 @@ photo.addEventListener('change', async () => {
     return;
   }
   if (file.size > 25 * 1024 * 1024) {
-    fieldNote('photo-note', 'This photograph is larger than 25 MB. Choose a smaller copy.', true);
+    fieldNote('photo-note', 'Choose an artwork file up to 25 MB.', true);
     return;
   }
-  fieldNote('photo-note', 'Reading photograph…');
+  fieldNote('photo-note', 'Reading artwork…');
   try {
     const image = await getImage(file);
     if (photo.files[0] !== file) return;
     loadedPhoto = image;
-    fieldNote('photo-note', 'Photograph ready.');
+    fieldNote('photo-note', 'Artwork ready.');
   } catch {
     if (photo.files[0] === file) fieldNote('photo-note', 'This image could not be opened. Try exporting it as a fresh JPG or PNG.', true);
   } finally {
@@ -122,7 +124,6 @@ music.addEventListener('change', async () => {
   const file = music.files[0];
   byId('clip').hidden = true;
   loadedAudio = undefined;
-  readingAudio = false;
   start.value = 0;
   markChanged();
   renderControls();
@@ -133,17 +134,15 @@ music.addEventListener('change', async () => {
     return;
   }
   if (file.size > 30 * 1024 * 1024) {
-    fieldNote('music-note', 'This audio is larger than 30 MB. Choose a smaller copy.', true);
+    fieldNote('music-note', 'Choose an audio file up to 30 MB.', true);
     return;
   }
-  readingAudio = true;
-  renderControls();
   fieldNote('music-note', 'Reading music…');
   try {
     const decoded = await getAudioContext().decodeAudioData(await file.arrayBuffer());
     if (music.files[0] !== file) return;
     if (decoded.duration < 0.15) {
-      fieldNote('music-note', 'This file is shorter than 0.15 seconds. Choose a longer excerpt.', true);
+      fieldNote('music-note', 'Choose audio that lasts at least 0.15 seconds.', true);
       return;
     }
     loadedAudio = decoded;
@@ -156,10 +155,7 @@ music.addEventListener('change', async () => {
     if (music.files[0] !== file) return;
     fieldNote('music-note', 'This browser could not decode the audio. Try an MP3 or WAV file.', true);
   } finally {
-    if (music.files[0] === file) {
-      readingAudio = false;
-      renderControls();
-    }
+    if (music.files[0] === file) renderControls();
   }
 });
 
@@ -227,6 +223,7 @@ excerptPlay.addEventListener('click', async () => {
     stopExcerpt();
     return;
   }
+  film.pause();
   stopPlayback();
   try {
     const context = getAudioContext();
@@ -275,7 +272,9 @@ function runWorker(currentWorker, image, audio) {
 }
 
 let activeJob;
-async function makePainting(useExample) {
+async function makePainting() {
+  film.pause();
+  film.controls = false;
   stopExcerpt();
   stopPlayback();
   const job = {};
@@ -283,16 +282,11 @@ async function makePainting(useExample) {
   running = true;
   progress.value = 0;
   byId('progress-panel').hidden = false;
-  status.textContent = 'Preparing the photograph and music…';
+  status.textContent = 'Preparing the artwork and music…';
   renderControls();
   try {
-    const audio = useExample ? getAudioContext().createBuffer(1, 22050 * EXAMPLE_SECONDS, 22050) : selectedExcerpt();
-    if (useExample) audio.copyToChannel(exampleAudio(audio.sampleRate), 0);
-    const image = useExample ? await fetch(exampleImage).then(response => {
-      if (!response.ok) throw new Error('The example image could not be loaded.');
-      return response.blob();
-    }).then(getImage) : new ImageData(loadedPhoto.data.slice(), loadedPhoto.width, loadedPhoto.height);
-    if (activeJob !== job) return;
+    const audio = selectedExcerpt();
+    const image = new ImageData(loadedPhoto.data.slice(), loadedPhoto.width, loadedPhoto.height);
     worker = createPaintingWorker();
     const result = await Promise.race([
       runWorker(worker, image, audio),
@@ -302,13 +296,13 @@ async function makePainting(useExample) {
     changed = false;
     canvas.width = result.width;
     canvas.height = result.height;
-    byId('still').hidden = true;
+    film.hidden = true;
     canvas.hidden = false;
     showFrame(painting.frames.length - 1);
     const timing = result.duration - audio.duration > 0.6
       ? `${result.duration.toFixed(1)} s video · ${audio.duration.toFixed(1)} s of sound, then a quiet finish`
       : `${result.duration.toFixed(1)} s video ready`;
-    readyMessage = `${timing}${useExample ? ' · The Little Pond, Appledore' : ''}. Press Play video to watch with sound.`;
+    readyMessage = `${timing}. Press Play video to watch with sound.`;
     status.textContent = readyMessage;
   } catch (error) {
     if (activeJob === job) status.textContent = error.message;
@@ -326,8 +320,18 @@ function finishJob() {
   renderControls();
 }
 
-generate.addEventListener('click', () => makePainting(false));
-example.addEventListener('click', () => makePainting(true));
+generate.addEventListener('click', makePainting);
+filmPlay.addEventListener('click', async () => {
+  stopExcerpt();
+  film.controls = true;
+  renderControls();
+  film.focus({preventScroll: true});
+  try {
+    await film.play();
+  } catch {
+    if (!running) status.textContent = 'The film could not start. Try using the video controls.';
+  }
+});
 byId('cancel').addEventListener('click', () => {
   activeJob?.cancel?.();
   finishJob();
@@ -481,7 +485,5 @@ download.addEventListener('click', async () => {
   }
 });
 
-if (!canRecord) {
-  byId('export-note').hidden = false;
-}
+film.controls = false;
 renderControls();

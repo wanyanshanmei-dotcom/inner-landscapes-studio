@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Turn a photograph and a piece of music into a neural painting.">
+  <meta name="description" content="Turn an artwork and a piece of music into a neural painting.">
   <title>Inner Landscapes Studio</title>
   <script id="local-preview">if (location.protocol === 'file:') location.replace(new URL('preview.html', location.href));</script>
-  <link rel="stylesheet" href="studio.css">
-  <script type="module" src="studio.js?v=appledore"></script>
+  <link rel="stylesheet" href="studio.css?v=film">
+  <script type="module" src="studio.js?v=film"></script>
 </head>
 <body>
   <header class="masthead">
@@ -16,14 +16,13 @@
   <main>
     <section class="workspace" aria-labelledby="title">
       <div class="introduction">
-        <p class="eyebrow">The painting studio</p>
         <h1 id="title">Paint with<br> what you hear.</h1>
-        <p class="intro-copy">Turn a photograph and a piece of music into a painting that responds to sound, one brushstroke at a time.</p>
+        <p class="intro-copy">Turn an artwork and a piece of music into a painting that responds to sound, one brushstroke at a time.</p>
       </div>
       <section class="controls" aria-label="Painting controls">
         <div class="inputs">
           <div class="file-field">
-            <label for="photo">Photograph</label>
+            <label for="photo">Artwork</label>
             <input id="photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="photo-limits photo-note">
             <small id="photo-limits">One JPG, PNG, or WebP · up to 25 MB</small>
             <small id="photo-note" role="status"></small>
@@ -55,12 +54,12 @@
         </details>
         <div class="actions">
           <button class="primary" id="generate" type="button" disabled>Generate video</button>
-          <button class="secondary" id="example" type="button">Try the example</button>
         </div>
       </section>
       <figure class="painting">
         <div class="canvas-frame">
-          <img id="still" src="appledore-study.webp" alt="A neural painting of a rocky pond surrounded by meadow and flowers">
+          <video id="film" src="pond-keeps-time.mp4" poster="appledore-study.webp" aria-label="The Pond Keeps Time, a film based on The Little Pond, Appledore" playsinline preload="none" controls></video>
+          <button class="film-play" id="film-play" type="button" aria-label="Play The Pond Keeps Time" hidden></button>
           <canvas id="canvas" role="img" aria-label="Your generated neural painting" hidden></canvas>
           <button class="canvas-play" id="canvas-play" type="button" hidden>▶ Play video</button>
           <div class="progress-panel" id="progress-panel" hidden>
@@ -69,19 +68,14 @@
           </div>
         </div>
         <figcaption>
-          <p id="status" role="status" aria-live="polite">Example painting · The Little Pond, Appledore</p>
-          <div class="playback">
+          <p id="status" role="status" aria-live="polite">The Pond Keeps Time</p>
+          <div class="playback" id="playback" hidden>
             <button id="play" type="button" disabled>Play video</button>
             <button id="download" type="button" disabled>Download video</button>
           </div>
           <p id="export-note" hidden>Video download is unavailable in this browser. You can still play your video here. For downloads, open this page in Chrome or another browser with canvas recording.</p>
         </figcaption>
       </figure>
-    </section>
-    <section class="method" id="method" aria-labelledby="method-title">
-      <h2 id="method-title">How the painting is made</h2>
-      <p>A neural network learns colors from three crops of the photograph. The music guides which crop the brushes draw from and how they move. Strokes build up on one canvas as the audio plays at its original speed.</p>
-      <p>This browser edition adapts the Inner Landscapes neural painting workflow. Related work <a href="https://kayoyin.github.io/blog/post/neuromv/">NeuroMV</a>. The example uses Childe Hassam’s <a href="https://www.artic.edu/artworks/105462"><i>The Little Pond, Appledore</i></a> (1890), The Art Institute of Chicago (public domain), and audio synthesized in the studio.</p>
     </section>
   </main>
 </body>
