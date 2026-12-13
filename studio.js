@@ -8,8 +8,6 @@ const start = byId('start');
 const clipLength = byId('clip-length');
 const excerptPlay = byId('excerpt-play');
 const generate = byId('generate');
-const film = byId('film');
-const filmPlay = byId('film-play');
 const canvas = byId('canvas');
 const play = byId('play');
 const canvasPlay = byId('canvas-play');
@@ -49,8 +47,6 @@ function renderControls() {
   start.disabled = locked || !loadedAudio || Number(start.max) === 0;
   clipLength.disabled = locked || !loadedAudio || Number(clipLength.max) === Number(clipLength.min);
   excerptPlay.disabled = locked || !loadedAudio;
-  filmPlay.hidden = film.hidden || film.controls;
-  filmPlay.disabled = locked;
   generate.disabled = locked || !loadedPhoto || !loadedAudio;
   play.disabled = locked || !painting;
   canvasPlay.hidden = locked || !painting || Boolean(playing);
@@ -223,7 +219,6 @@ excerptPlay.addEventListener('click', async () => {
     stopExcerpt();
     return;
   }
-  film.pause();
   stopPlayback();
   try {
     const context = getAudioContext();
@@ -273,8 +268,6 @@ function runWorker(currentWorker, image, audio) {
 
 let activeJob;
 async function makePainting() {
-  film.pause();
-  film.controls = false;
   stopExcerpt();
   stopPlayback();
   const job = {};
@@ -296,7 +289,6 @@ async function makePainting() {
     changed = false;
     canvas.width = result.width;
     canvas.height = result.height;
-    film.hidden = true;
     canvas.hidden = false;
     showFrame(painting.frames.length - 1);
     const timing = result.duration - audio.duration > 0.6
@@ -321,17 +313,6 @@ function finishJob() {
 }
 
 generate.addEventListener('click', makePainting);
-filmPlay.addEventListener('click', async () => {
-  stopExcerpt();
-  film.controls = true;
-  renderControls();
-  film.focus({preventScroll: true});
-  try {
-    await film.play();
-  } catch {
-    if (!running) status.textContent = 'The film could not start. Try using the video controls.';
-  }
-});
 byId('cancel').addEventListener('click', () => {
   activeJob?.cancel?.();
   finishJob();
@@ -485,5 +466,4 @@ download.addEventListener('click', async () => {
   }
 });
 
-film.controls = false;
 renderControls();

@@ -2,9 +2,8 @@ import {readFile, writeFile} from 'node:fs/promises';
 
 const file = name => new URL(name, import.meta.url);
 const read = name => readFile(file(name), 'utf8');
-const [html, css, engine, worker, studio, still] = await Promise.all([
+const [html, css, engine, worker, studio] = await Promise.all([
   read('index.html'), read('studio.css'), read('painting.js'), read('worker.js'), read('studio.js'),
-  readFile(file('appledore-study.webp')),
 ]);
 
 function replace(source, pattern, value) {
@@ -24,7 +23,6 @@ app = replace(app, /^const createPaintingWorker = [^\n]+/m, `const createPaintin
 let preview = replace(html, /\s*<script id="local-preview">[^\n]*<\/script>/, '');
 preview = replace(preview, /<link rel="stylesheet" href="studio\.css(?:\?[^"\s]+)?">/, '<style>\n' + css + '\n</style>');
 preview = replace(preview, /\n\s*<script type="module" src="studio\.js(?:\?[^"\s]+)?"><\/script>/, '');
-preview = replace(preview, /poster="appledore-study\.webp"/, 'poster="data:image/webp;base64,' + still.toString('base64') + '"');
 preview = replace(preview, /class="wordmark" href="\.\/"/, 'class="wordmark" href="#title"');
 const scripts = (painting + '\n' + app).replace(/<\/script/gi, '<\\/script');
 preview = replace(preview, /<\/body>/, '<script>\n' + scripts + '\n</script>\n</body>');
